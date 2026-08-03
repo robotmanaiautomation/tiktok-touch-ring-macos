@@ -61,14 +61,33 @@ That's it for dependencies — `ring_daemon.py` auto-detects hidapi's install
 location via `brew --prefix hidapi` at startup, so no manual
 `DYLD_LIBRARY_PATH` setup is needed.
 
+### Pair the ring
+
+Pair the J09 normally first: System Settings → Bluetooth → click it in the
+device list. macOS will show it as a standard Bluetooth mouse — that's
+expected, the daemon reads its raw HID reports directly rather than doing
+its own separate Bluetooth connection.
+
 ### macOS permissions
 
-The first time you run it, macOS will prompt for:
-- **Bluetooth** access, to talk to the ring.
-- **Accessibility** and/or **Input Monitoring** (System Settings → Privacy
-  & Security), so it can synthesize keyboard/mouse events.
+Two separate permissions are required, both under System Settings → Privacy
+& Security. Grant them to whatever app actually runs the Python process —
+**Terminal.app**, iTerm2, VS Code's integrated terminal, etc. (whichever
+terminal you use to launch `ring_daemon.py`):
 
-Grant these to whatever terminal app you run it from.
+1. **Input Monitoring** — needed so the `hid` package can read raw HID
+   reports from the ring. Without this, the daemon connects but every
+   gesture silently does nothing (reports never arrive).
+2. **Accessibility** — needed so `CGEvent` can synthesize the resulting
+   keyboard/scroll/mouse events. Without this, gestures are detected (you'll
+   see log lines) but nothing happens on screen.
+
+macOS should prompt for both automatically the first time each is needed.
+If a prompt doesn't appear (or you accidentally dismiss it), add your
+terminal app manually: open the relevant settings pane, click **+**, and
+select the terminal app from Applications. You'll need to **restart the
+terminal app** (fully quit and reopen, not just close the window) after
+granting either permission for it to take effect.
 
 ### Dictation shortcut
 
@@ -171,3 +190,7 @@ polling a live position.
 - The two-button chord and same-button double-press were both tried as a
   third button binding and are simply not detectable on this hardware — the
   ring's own debounce swallows or merges presses that come close together.
+
+## License
+
+[MIT](LICENSE)
