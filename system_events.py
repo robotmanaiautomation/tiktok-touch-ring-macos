@@ -7,7 +7,7 @@ import Quartz
 from logging_utils import DEBUG, log
 
 SCROLL_SENSITIVITY = 0.08  # scroll lines per raw digitizer unit
-CURSOR_SENSITIVITY = 0.5  # screen points per raw digitizer unit
+CURSOR_SENSITIVITY = 0.10  # screen points per raw digitizer unit
 
 
 def send_key(keycode: int, modifiers: int = 0):
@@ -51,10 +51,27 @@ def move_mouse(point):
 
 def move_mouse_by(dx: int, dy: int):
     current = Quartz.CGEventGetLocation(Quartz.CGEventCreate(None))
-    move_mouse((
-        current.x + dx * CURSOR_SENSITIVITY,
-        current.y + dy * CURSOR_SENSITIVITY,
-    ))
+    target_x = current.x + dx * CURSOR_SENSITIVITY
+    target_y = current.y + dy * CURSOR_SENSITIVITY
+
+    # Synthetic events can move the pointer outside the desktop. Use the
+    # closest on-screen point, allowing movement across adjoining displays.
+    status, displays, _ = Quartz.CGGetActiveDisplayList(32, None, None)
+    if status != Quartz.kCGErrorSuccess or not displays:
+        return
+
+    candidates = []
+    for display in displays:
+        bounds = Quartz.CGDisplayBounds(display)
+        left, top = bounds.origin.x, bounds.origin.y
+        right = left + bounds.size.width - 1
+        bottom = top + bounds.size.height - 1
+        candidates.append((
+            min(max(target_x, left), right),
+            min(max(target_y, top), bottom),
+        ))
+    point = min(candidates, key=lambda p: (p[0] - target_x) ** 2 + (p[1] - target_y) ** 2)
+    move_mouse(point)
 
 
 def notify(message: str, title: str = "Ring"):
