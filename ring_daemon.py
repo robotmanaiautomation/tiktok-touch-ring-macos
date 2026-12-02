@@ -6,6 +6,7 @@ Entry point only -- see daemon.py for the main loop, hid_protocol.py for the
 BLE HID wire format, gesture.py/buttons.py for input interpretation, and
 profiles.py for per-app action overrides.
 """
+import argparse
 import os
 import subprocess
 import sys
@@ -50,13 +51,21 @@ def _ensure_hidapi_loadable():
     os.execve(sys.executable, [sys.executable] + sys.argv, env)
 
 
-_ensure_hidapi_loadable()
+def main():
+    parser = argparse.ArgumentParser(description="Use the J09 ring on macOS.")
+    parser.add_argument(
+        "--cursor", action="store_true",
+        help="map touch movement to the macOS pointer",
+    )
+    args = parser.parse_args()
+    _ensure_hidapi_loadable()
+    from daemon import run
 
-from daemon import run  # noqa: E402 -- must follow the hidapi bootstrap above
+    run(cursor=args.cursor)
 
 if __name__ == "__main__":
     try:
-        run()
+        main()
     except KeyboardInterrupt:
         print("\nStopped.")
         sys.exit(0)

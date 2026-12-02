@@ -103,6 +103,16 @@ source venv/bin/activate
 python ring_daemon.py
 ```
 
+To use the ring for pointer movement, start it with:
+
+```sh
+python ring_daemon.py --cursor
+```
+
+Slide a finger across the touch surface to move the cursor. Each new touch
+starts from the current pointer position. Cursor mode handles movement only.
+Adjust `CURSOR_SENSITIVITY` in `system_events.py` to change the speed.
+
 It auto-reconnects if the ring goes out of range or gets forgotten/re-paired
 in Bluetooth settings — no need to restart the script.
 

@@ -15,11 +15,12 @@ from gesture import GestureState
 from hid_protocol import ConsumerReport, DigitizerReport, find_path, parse_report
 from logging_utils import DEBUG, log
 from profiles import ActionRegistry
+from system_events import move_mouse_by
 
 RECONNECT_POLL_SEC = 2.0
 
 
-def run():
+def run(cursor=False):
     app_switcher = AppSwitcher()
     action_registry = ActionRegistry(app_switcher)
     gesture = GestureState(action_registry, app_switcher)
@@ -41,9 +42,14 @@ def run():
             continue
 
         log(f"Connected to ring at {path}")
+        previous_position = None
         try:
             while True:
                 data = device.read(64, timeout=50)
+                if cursor:
+                    if data:
+                        previous_position = update_cursor(parse_report(data), previous_position)
+                    continue
                 gesture.check_pending_tap()
                 if DEBUG and (gesture.touching or data):
                     log(f"tick touching={gesture.touching} mode={gesture.mode} "
@@ -76,3 +82,20 @@ def run():
             except Exception:
                 pass
         time.sleep(RECONNECT_POLL_SEC)
+
+
+def update_cursor(report, previous_position):
+    if not isinstance(report, DigitizerReport):
+        return previous_position
+    if not report.touching:
+        return None
+
+    position = (report.x, report.y)
+    if previous_position is not None:
+        dx = report.x - previous_position[0]
+        dy = report.y - previous_position[1]
+        if dx or dy:
+            if DEBUG:
+                log(f"Cursor movement dx={dx} dy={dy}")
+            move_mouse_by(dx, dy)
+    return position

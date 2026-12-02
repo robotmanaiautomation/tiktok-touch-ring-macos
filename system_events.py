@@ -7,6 +7,7 @@ import Quartz
 from logging_utils import DEBUG, log
 
 SCROLL_SENSITIVITY = 0.08  # scroll lines per raw digitizer unit
+CURSOR_SENSITIVITY = 0.5  # screen points per raw digitizer unit
 
 
 def send_key(keycode: int, modifiers: int = 0):
@@ -46,6 +47,14 @@ def move_mouse(point):
         None, Quartz.kCGEventMouseMoved, point, Quartz.kCGMouseButtonLeft
     )
     Quartz.CGEventPost(Quartz.kCGHIDEventTap, event)
+
+
+def move_mouse_by(dx: int, dy: int):
+    current = Quartz.CGEventGetLocation(Quartz.CGEventCreate(None))
+    move_mouse((
+        current.x + dx * CURSOR_SENSITIVITY,
+        current.y + dy * CURSOR_SENSITIVITY,
+    ))
 
 
 def notify(message: str, title: str = "Ring"):
